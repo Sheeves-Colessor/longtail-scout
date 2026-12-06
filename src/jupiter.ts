@@ -3,8 +3,14 @@
 // Before an agent swaps, it asks Jupiter for a real quote and compares the
 // quote's execution price with CoinGecko's market price. If the gap is too
 // wide, or the price impact is too big, the trade is flagged — the agent
-// refuses to trade blind. Jupiter's quote API is free and needs no key.
-// This module only *quotes*; it never signs or sends a transaction.
+// refuses to trade blind. This module only *quotes*; it never signs or sends
+// a transaction.
+//
+// Endpoint: Jupiter Swap API v2, GET https://api.jup.ag/swap/v2/order.
+// The old quote host (quote-api.jup.ag/v6/quote) no longer resolves, so the
+// quote was migrated here (2026-12-06). Without a `taker` param /order
+// returns the quote only, no transaction — exactly what a price check needs.
+// Quotes work keyless (0.5 req/s); no API key is required.
 import { WRAPPED_SOL } from "./solana.js";
 
 export interface QuoteCheck {
@@ -23,22 +29,22 @@ export interface QuoteCheck {
   reasons: string[];
 }
 
-const JUPITER_QUOTE = "https://quote-api.jup.ag/v6/quote";
+const JUPITER_ORDER = "https://api.jup.ag/swap/v2/order";
 
 export async function jupiterQuote(
   inputMint: string,
   outputMint: string,
   amountRaw: number,
-  slippageBps = 50,
 ): Promise<{
   outAmount: string;
   priceImpactPct: number;
   routePlan: unknown[];
 } | null> {
+  // No slippageBps and no taker: /order stays in "ultra" mode (all routers
+  // compete) and returns the quote only, with no transaction to sign.
   const url =
-    `${JUPITER_QUOTE}?inputMint=${encodeURIComponent(inputMint)}` +
-    `&outputMint=${encodeURIComponent(outputMint)}&amount=${amountRaw}` +
-    `&slippageBps=${slippageBps}`;
+    `${JUPITER_ORDER}?inputMint=${encodeURIComponent(inputMint)}` +
+    `&outputMint=${encodeURIComponent(outputMint)}&amount=${amountRaw}`;
   try {
     const res = await fetch(url, { signal: AbortSignal.timeout(20_000) });
     if (!res.ok) return null;

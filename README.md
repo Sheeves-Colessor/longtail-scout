@@ -82,9 +82,9 @@ listing:
 - **Holder concentration** — `getTokenLargestAccounts` gives the top-10
   holders' share of supply, a second risk signal.
 - **Token supply** — `getTokenSupply`, cross-checked against the mint account.
-- **Swap price check** — the Jupiter quote API (free, no key) returns a real
-  route for a planned swap; the agent compares it with CoinGecko's market
-  price and flags gaps beyond 2% or price impact above 1%.
+- **Swap price check** — the Jupiter Swap API v2 (`GET /order`, free keyless)
+  returns a real route for a planned swap; the agent compares it with
+  CoinGecko's market price and flags gaps beyond 2% or price impact above 1%.
 
 No wallet is connected and no transaction is ever signed or sent. The agent
 reads the chain and quotes; a human decides whether to act.
